@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER:codereview}
+    password: ${DB_PASSWORD}
+
+app:
+  github:
+    webhook-secret: ${GITHUB_WEBHOOK_SECRET}
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

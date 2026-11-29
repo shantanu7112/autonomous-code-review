@@ -1,0 +1,40 @@
+# Environment configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Build outputs
+target/
+dist/
+build/
+*.jar
+*.war
+
+# Dependencies
+node_modules/
+.venv/
+env/
+venv/
+
+# Caches and runtime artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.log
+
+# IDE & OS files
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Terraform
+*.tfstate*
+.terraform/
+.terraform.lock.hcl

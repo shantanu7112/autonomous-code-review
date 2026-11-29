@@ -1,0 +1,4 @@
+FROM python:3.12-slim
+RUN useradd -m -u 10001 runner && pip install --no-cache-dir pytest
+USER 10001
+WORKDIR /workspace
