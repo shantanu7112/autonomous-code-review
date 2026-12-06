@@ -1,7 +1,8 @@
 import pytest
+from pydantic import ValidationError
+
 from app.schemas.finding import Category, Finding, Severity
 from app.services.classification import RepairPolicy, classify
-from pydantic import ValidationError
 
 
 def make(**kw) -> Finding:

@@ -1,12 +1,13 @@
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+
 from app.config import Settings
 from app.main import app
 from app.services.llm import FakeLLMProvider, LLMProvider, get_llm_provider
 from app.services.redis_client import redis_client
-from fastapi.testclient import TestClient
-from pydantic import ValidationError
 
 
 def test_health_returns_200_without_redis():

@@ -11,7 +11,7 @@ spring:
     enabled: true
   data:
     redis:
-      url: ${REDIS_URL:#{null}}
+      # REDIS_URL is bound conditionally by OptionalRedisUrlEnvironmentPostProcessor only when non-blank.
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       timeout: 2000ms

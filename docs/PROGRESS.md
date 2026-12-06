@@ -68,17 +68,22 @@ Phase 1 establishes the production-ready foundation for the Autonomous AI Code R
 
 | Test Suite | Total Tests | Passed | Failed | Skipped | Status / Note |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **Backend Unit & Slice** | 34 | 34 | 0 | 0 | PASSED (`mvn test`) |
-| **Backend Integration (`MigrationIT`)** | 7 | 0 | 0 | 7 | SKIPPED via `DockerAvailableCondition` (Docker daemon inactive on host) |
-| **AI Agent (`ai-agent/`)** | 23 | 23 | 0 | 0 | PASSED (`pytest ai-agent`) |
+| **Backend Unit & Slice** | 37 | 37 | 0 | 0 | PASSED (`mvn -B verify` Surefire; includes 3 new `RedisConfigProfileTest` profile checks) |
+| **Backend Integration (`MigrationIT`)** | 7 | 7 | 0 | 0 | PASSED (`mvn -B verify` Failsafe with Testcontainers `1.21.4` against Docker Desktop) |
+| **AI Agent (`ai-agent/`)** | 23 | 23 | 0 | 0 | PASSED (`pytest -v`) |
 | **AI Agent Security & Lint** | 2 | 2 | 0 | 0 | PASSED (`ruff check .`, `bandit -r app -q`) |
-| **Sandbox Unit & Hardening** | 6 | 6 | 0 | 0 | PASSED (`pytest sandbox`) |
-| **Sandbox Live Container Run** | 1 | 0 | 0 | 1 | SKIPPED via `pytest.skip` (Docker daemon inactive on host) |
-| **Frontend Unit & RTL** | 8 | 8 | 0 | 0 | PASSED (`cd frontend && npm test`) |
-| **Frontend Production Build** | 1 | 1 | 0 | 0 | PASSED (`tsc --noEmit && vite build`) |
-| **Docker Compose Config Validation** | 1 | 1 | 0 | 0 | PASSED (`docker compose config`) |
-| **Docker Compose Live Stack** | 1 | 0 | 0 | 0 | **UNVERIFIED** (Requires active Docker daemon on host; covered in CI) |
-| **Playwright Smoke Test** | 1 | 0 | 0 | 0 | **UNVERIFIED** (Requires live Docker Compose stack; spec ready in `frontend/e2e/smoke.spec.ts`) |
+| **Sandbox Unit & Live Container** | 7 | 7 | 0 | 0 | PASSED (`pytest -v` with Docker access, including live container isolation test) |
+| **Frontend Unit & RTL** | 8 | 8 | 0 | 0 | PASSED (`npm test`) |
+| **Frontend Typecheck & Production Build** | 2 | 2 | 0 | 0 | PASSED (`npx tsc --noEmit`, `npm run build`) |
+| **Docker Compose Config & Full Stack** | 5 services | 5 | 0 | 0 | PASSED (`docker compose config --quiet` + `BACKEND_HOST_PORT=18080 docker compose up --build -d --wait`; all 5 services healthy; `/api/v1/system/status` returns all `UP`) |
+| **Playwright Smoke Test** | 2 | 0 | 2 | 0 | NOT RUNNABLE LOCALLY (Playwright Chromium headless binary missing from local cache; requires `npx playwright install`) |
+
+### Phase 1 Audit Repairs Applied
+- Added `redis>=5.0` to `ai-agent/requirements.txt` and verified clean Docker build & `redis.asyncio` import.
+- Removed invalid `${REDIS_URL:#{null}}` fallback from `backend/src/main/resources/application.yml` and added `OptionalRedisUrlEnvironmentPostProcessor` so `REDIS_URL` binds when non-blank and falls back cleanly to `host`/`port` across `local`, `test`, and `prod` profiles.
+- Fixed Ruff `I001` import ordering in `ai-agent/tests/test_classification.py`, `test_health.py`, and `test_review_graph.py`.
+- Upgraded Testcontainers to `1.21.4` in `backend/pom.xml` for Docker Engine 29.x API compatibility.
+- Parameterized backend host port in `docker-compose.yml` (`${BACKEND_HOST_PORT:-8080}:8080`) and updated frontend healthcheck to use `http://127.0.0.1:80/` to avoid Alpine `localhost` IPv6 resolution mismatches.
 
 ---
 
