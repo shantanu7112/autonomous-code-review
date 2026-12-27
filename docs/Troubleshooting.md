@@ -61,7 +61,7 @@ This guide covers known operational failure modes, symptoms, diagnostic commands
   lsof -i :8080
   lsof -i :5432
   ```
-- **Fix:** Kill the rogue process (`kill -9 <PID>`) or map the port in `.env` or `docker-compose.yml` (e.g. `"8081:8080"`).
+- **Fix:** Kill the rogue process (`kill -9 <PID>`) or map the port in `.env` or `docker-compose.yml` (e.g. `"127.0.0.1:8081:8080"`).
 
 ---
 

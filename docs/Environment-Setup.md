@@ -13,7 +13,7 @@ Ensure the following tools are installed in your environment:
 | **Java (JDK)** | 21 (Temurin / OpenJDK) | `java --version` | [Adoptium Temurin 21](https://adoptium.net/) or `brew install openjdk@21` |
 | **Maven** | 3.9+ | `mvn -version` | `brew install maven` or `apt-get install maven` |
 | **Python** | 3.12+ (or 3.13+) | `python3 --version` | [python.org](https://www.python.org/) or `brew install python@3.12` |
-| **Node.js** | 20 LTS | `node -v` && `npm -v` | [nodejs.org](https://nodejs.org/) or `nvm install 20` |
+| **Node.js** | 24 LTS | `node -v` && `npm -v` | [nodejs.org](https://nodejs.org/) or `nvm install 24` |
 | **Docker & Compose** | Docker 24+, Compose v2 | `docker compose version` | [Docker Desktop](https://www.docker.com/products/docker-desktop/) |
 
 ---
@@ -88,6 +88,15 @@ Access the user interfaces:
 - **Backend Health Check:** [http://localhost:8080/actuator/health](http://localhost:8080/actuator/health)
 - **AI Agent Liveness:** [http://localhost:8001/health](http://localhost:8001/health)
 
+All ports are published on `127.0.0.1` only, so other devices on your network cannot reach them.
+
+Rebuild the containers about once a month to pick up security updates:
+```bash
+docker compose pull postgres redis
+docker compose build --pull --no-cache
+docker compose up -d --wait
+```
+
 To tear down all containers and clean up volumes:
 ```bash
 docker compose down -v
@@ -102,8 +111,8 @@ When developing individual components, you can run services directly on your hos
 ### Step 4.1: Start Supporting Infrastructure (PostgreSQL & Redis)
 If Docker is available, start only the persistence tier:
 ```bash
-docker run -d --name local-postgres -p 5432:5432 -e POSTGRES_DB=codereview -e POSTGRES_USER=codereview -e POSTGRES_PASSWORD=codereview postgres:16-alpine
-docker run -d --name local-redis -p 6379:6379 redis:7-alpine
+docker run -d --name local-postgres -p 127.0.0.1:5432:5432 -e POSTGRES_DB=codereview -e POSTGRES_USER=codereview -e POSTGRES_PASSWORD=codereview postgres:16-alpine
+docker run -d --name local-redis -p 127.0.0.1:6379:6379 redis:7-alpine
 ```
 *(Or use locally installed `postgresql` and `redis-server` services).*
 
@@ -122,7 +131,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 
-uvicorn app.main:app --host 0.0.0.0 --port 8001 --reload
+uvicorn app.main:app --port 8001 --reload
 ```
 - Health endpoints become available at `http://localhost:8001/health` and `http://localhost:8001/ready`.
 
