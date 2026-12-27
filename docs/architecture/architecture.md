@@ -52,7 +52,8 @@ flowchart TD
 - **Technology Stack:** Spring Boot 3.3.2, Java 21, Maven.
 - **Responsibilities:**
   - Ingests and verifies GitHub webhook payloads (`X-Hub-Signature-256`) before deserializing request bodies.
-  - Enforces request body buffer limits (1 MB limit, HTTP 413 on overflow).
+  - Enforces request body buffer limits (25 MB, GitHub's own maximum; HTTP 413 on overflow).
+  - Records each webhook, the pull request state and a queued review job in one transaction. Duplicate and out-of-order events are ignored, and a new commit supersedes unfinished reviews of older ones.
   - Exposes `/api/v1/system/status` aggregating health across backend, database, Redis, and AI agent with a bounded 2-second timeout.
   - Exposes Spring Boot Actuator probes: `/actuator/health/liveness` and `/actuator/health/readiness` (grouping DB and Redis).
   - Injects and propagates `X-Request-Id` correlation IDs across all requests, logging MDC contexts, and error responses.

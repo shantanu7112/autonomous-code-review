@@ -14,6 +14,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.codereview.backend.CodeReviewBackendApplication;
+import com.codereview.backend.testutil.MockRepositories;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import javax.sql.DataSource;
@@ -35,6 +37,7 @@ import javax.sql.DataSource;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(ProductionAndObservabilityTest.TestHealthConfig.class)
+@ContextConfiguration(initializers = MockRepositories.class)
 @TestPropertySource(properties = {
     "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration,org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration,org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration",
     "app.github.webhook-secret=test-secret"
@@ -61,6 +64,7 @@ class ProductionAndObservabilityTest {
     @Test
     void prodProfileStartupFailsWhenRequiredEnvVarsMissing() {
         SpringApplicationBuilder app = new SpringApplicationBuilder(CodeReviewBackendApplication.class)
+                .initializers(new MockRepositories())
             .profiles("prod")
             .properties(
                 "spring.autoconfigure.exclude=org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration,org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration,org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration",
@@ -87,6 +91,7 @@ class ProductionAndObservabilityTest {
     @Test
     void prodProfileStartupFailsWhenRequiredEnvVarsBlank() {
         SpringApplicationBuilder app = new SpringApplicationBuilder(CodeReviewBackendApplication.class)
+                .initializers(new MockRepositories())
             .profiles("prod")
             .properties(
                 "DB_URL=   ",

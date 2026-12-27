@@ -13,7 +13,7 @@ This guide covers known operational failure modes, symptoms, diagnostic commands
 | **`aiAgent: DOWN` in `/api/v1/system/status`** | Backend | FastAPI service stopped, port unreachable, or timed out. | Start/restart `ai-agent` service on port 8001. |
 | **HTTP 503 on `/ready`** | AI Agent | Redis connection failure or timeout. | Verify Redis connectivity on `AGENT_REDIS_URL`. |
 | **HTTP 401 on `/api/v1/webhooks/github`** | Backend Webhooks | Invalid HMAC signature or missing header. | Check webhook secret alignment with GitHub. |
-| **HTTP 413 on `/api/v1/webhooks/github`** | Backend Webhooks | Webhook payload exceeded 1 MB buffer limit. | Split webhook delivery or configure larger payload limits. |
+| **HTTP 413 on `/api/v1/webhooks/github`** | Backend Webhooks | Webhook payload exceeded the 25 MB limit. | Check any proxy in front of the backend, which may have a lower limit. |
 | **HTTP 400 ProblemDetail on JSON Endpoints** | Backend | Malformed JSON request body syntax. | Verify JSON payload syntax; inspect `detail` in response. |
 | **`address already in use` during startup** | Backend / Postgres | Port 8080 or 5432 already occupied on host. | Terminate conflicting process or rebind ports in compose. |
 | **Docker daemon unavailable** | All / IT Tests | Docker Desktop or daemon service not active. | Start Docker engine or run integration tests with skip flags. |
@@ -84,9 +84,9 @@ This guide covers known operational failure modes, symptoms, diagnostic commands
 - **Fail-Closed Protection:** If `GITHUB_WEBHOOK_SECRET` is left empty or blank, the backend verifier automatically rejects **100% of incoming webhooks** to prevent unauthenticated access.
 
 ### 2.2 Payload Size Exceeded (HTTP 413 Payload Too Large)
-- **Symptom:** Webhook returns HTTP 413 with detail `Webhook payload exceeds maximum allowed size of 1048576 bytes`.
+- **Symptom:** Webhook returns HTTP 413 with `{"error": "Payload too large"}`.
 - **Diagnostic:** Check the payload size (`wc -c payload.json`).
-- **Fix:** Payloads larger than 1 MB are rejected to prevent Denial-of-Service memory exhaustion. Ensure large diffs or file attachments are not sent inline within webhook delivery payloads.
+- **Fix:** The backend accepts up to 25 MB, which is the most GitHub sends. If smaller payloads are rejected, raise the limit on the proxy in front of it (`client_max_body_size` in nginx).
 
 ---
 

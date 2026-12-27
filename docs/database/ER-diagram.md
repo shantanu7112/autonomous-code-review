@@ -245,7 +245,7 @@ erDiagram
 13. **`review_sessions` and `review_findings` to `github_comments`**: Tracks comments submitted back to GitHub PRs. Each comment maintains a foreign key to the review session and optionally to the specific finding, as well as a deduplication fingerprint.
 14. **`users` to `audit_logs`**: Provides an append-only audit trail recording actions taken by users or system actors. Deleting a user sets `actor_id` to `NULL` to ensure audit records remain intact for compliance.
 15. **`pull_requests` to `pull_request_files`**: Stores the files changed by a pull request as of a specific commit, so files from an older commit are never mistaken for the latest ones. `patch` is `NULL` when GitHub omits the diff.
-16. **`webhook_deliveries`**: Records every received webhook, including events that never create a review session. Payloads are not stored.
+16. **`webhook_deliveries`**: Records every supported webhook event, including those that never create a review session. Payloads are not stored.
 
 ---
 
@@ -263,7 +263,7 @@ The database schema guarantees consistency, idempotency, and data hygiene throug
   CREATE UNIQUE INDEX uq_review_sessions_delivery ON review_sessions(delivery_id) WHERE delivery_id IS NOT NULL;
   ```
   Ensures GitHub webhook retries bearing the same `X-GitHub-Delivery` GUID are never processed twice, while allowing sessions created manually or through CLI tools to have `delivery_id = NULL`.
-- **Webhook Deduplication for All Events (`webhook_deliveries`)**: `delivery_id` is unique across every event type, not only those that start a review.
+- **Webhook Deduplication for All Events (`webhook_deliveries`)**: `delivery_id` is unique across every supported event type, not only those that start a review.
 - **Recoverable Jobs (`review_sessions`)**: A `RUNNING` session must have `locked_by` and `lease_expires_at`, so a crashed worker's job can be detected and requeued. A job awaiting retry is `QUEUED` with a future `next_attempt_at`.
 - **Sign-in Method (`users`)**: Every user must have either a `github_user_id` or both an email and a password hash.
 - **Comment Deduplication (`github_comments`)**:

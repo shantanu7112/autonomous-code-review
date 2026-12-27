@@ -81,6 +81,18 @@ public class ReviewSession {
         this.deliveryId = deliveryId;
     }
 
+    /** Starts over, as if this commit had just been submitted for review. */
+    public void requeue() {
+        status = ReviewStatus.QUEUED;
+        attempts = 0;
+        nextAttemptAt = Instant.now();
+        lockedBy = null;
+        leaseExpiresAt = null;
+        lastError = null;
+        startedAt = null;
+        finishedAt = null;
+    }
+
     public UUID getId() {
         return id;
     }
