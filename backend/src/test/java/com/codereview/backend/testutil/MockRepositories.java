@@ -4,9 +4,11 @@ import static org.mockito.Mockito.mock;
 
 import com.codereview.backend.github.GithubInstallationRepository;
 import com.codereview.backend.github.GithubRepositoryRepository;
+import com.codereview.backend.github.PullRequestFileRepository;
 import com.codereview.backend.github.PullRequestRepository;
 import com.codereview.backend.github.WebhookDeliveryRepository;
 import com.codereview.backend.review.ReviewSessionRepository;
+import com.codereview.backend.user.UserRepository;
 import java.util.List;
 import org.springframework.context.ApplicationContextInitializer;
 import org.springframework.context.support.GenericApplicationContext;
@@ -17,7 +19,8 @@ public class MockRepositories implements ApplicationContextInitializer<GenericAp
     @Override
     public void initialize(GenericApplicationContext context) {
         List.of(WebhookDeliveryRepository.class, GithubInstallationRepository.class, GithubRepositoryRepository.class,
-            PullRequestRepository.class, ReviewSessionRepository.class).forEach(type -> register(context, type));
+            PullRequestRepository.class, PullRequestFileRepository.class, ReviewSessionRepository.class,
+            UserRepository.class).forEach(type -> register(context, type));
     }
 
     private static <T> void register(GenericApplicationContext context, Class<T> type) {

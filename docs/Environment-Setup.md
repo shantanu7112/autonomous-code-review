@@ -45,6 +45,9 @@ cp .env.example .env
 | `APP_REVIEW_WORKER_CONCURRENCY` | Backend | `2` | No | Review jobs run at once per backend instance. Other worker timings are listed in `ReviewWorkerProperties`. |
 | `GITHUB_APP_ID` | Backend | *(blank)* | No | ID of the GitHub App. If this or the key path is blank, the backend never calls GitHub and review jobs stay queued. |
 | `GITHUB_APP_PRIVATE_KEY_PATH` | Backend | *(blank)* | No | Absolute path of the app's private key on your machine. Keep it outside the repository. Docker Compose mounts it read-only. |
+| `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | Backend | *(blank)* | No | Enable sign-in with GitHub. If blank, the dashboard shows only system status. |
+| `GITHUB_APP_SLUG` | Backend | *(blank)* | No | The app's name in its GitHub URL. Adds the "Connect repositories" link. |
+| `APP_BASE_URL` | Backend | `http://localhost:3000` | No | Where users open the dashboard. The GitHub App's callback URL must be this followed by `/api/v1/auth/callback/github`. |
 | `CORS_ALLOWED_ORIGINS` | Backend | `http://localhost:3000` | No | Comma-separated list of allowed CORS origins. |
 | `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` | Backend | `health,info,prometheus` | No | Actuator web management endpoints exposed. |
 | `AGENT_REDIS_URL` | AI Agent | `redis://localhost:6379/0` | Yes | Redis URL for AI agent state and caching. |

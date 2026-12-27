@@ -1,12 +1,19 @@
 import { NavLink, Route, Routes } from "react-router-dom";
 import Overview from "./pages/Overview";
 import Placeholder from "./pages/Placeholder";
+import PullRequestDetail from "./pages/PullRequestDetail";
+import PullRequests from "./pages/PullRequests";
+import Repositories from "./pages/Repositories";
+import Reviews from "./pages/Reviews";
+import { SignInFailedBanner } from "./components/PageLayout";
+import UserMenu from "./components/UserMenu";
 import NotFound from "./pages/NotFound";
 
 const links = [
   { to: "/", label: "Overview" },
   { to: "/repositories", label: "Repositories" },
   { to: "/pull-requests", label: "Pull requests" },
+  { to: "/reviews", label: "Review jobs" },
   { to: "/analytics", label: "Analytics" },
   { to: "/settings", label: "Settings" },
 ];
@@ -53,16 +60,19 @@ export default function App() {
           </nav>
         </div>
 
-        <div className="hidden md:block pt-4 border-t border-slate-100 text-xs text-slate-400">
-          Phase 1 Foundation v0.1.0
+        <div className="mt-4 border-t border-slate-100 pt-4">
+          <UserMenu />
         </div>
       </header>
 
       <main id="main-content" tabIndex={-1} className="flex-1 p-6 md:p-8 outline-none">
+        <SignInFailedBanner />
         <Routes>
           <Route path="/" element={<Overview />} />
-          <Route path="/repositories" element={<Placeholder title="Repositories" />} />
-          <Route path="/pull-requests" element={<Placeholder title="Pull requests" />} />
+          <Route path="/repositories" element={<Repositories />} />
+          <Route path="/pull-requests" element={<PullRequests />} />
+          <Route path="/pull-requests/:id" element={<PullRequestDetail />} />
+          <Route path="/reviews" element={<Reviews />} />
           <Route path="/analytics" element={<Placeholder title="Analytics" />} />
           <Route path="/settings" element={<Placeholder title="Settings" />} />
           <Route path="*" element={<NotFound />} />

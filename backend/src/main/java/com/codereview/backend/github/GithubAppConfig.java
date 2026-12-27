@@ -4,7 +4,6 @@ import com.codereview.backend.review.ReviewSessionRepository;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Condition;
@@ -12,7 +11,6 @@ import org.springframework.context.annotation.ConditionContext;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.type.AnnotatedTypeMetadata;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -31,10 +29,7 @@ public class GithubAppConfig {
         if (!Files.isReadable(key)) {
             throw new IllegalStateException("GITHUB_APP_PRIVATE_KEY_PATH does not point to a readable file");
         }
-        SimpleClientHttpRequestFactory http = new SimpleClientHttpRequestFactory();
-        http.setConnectTimeout(Duration.ofSeconds(5));
-        http.setReadTimeout(Duration.ofSeconds(20));
-        return new GithubClient(builder.baseUrl(properties.apiUrl()).requestFactory(http),
+        return new GithubClient(builder.baseUrl(properties.apiUrl()),
             new GithubAppJwt(properties.id().trim(), Files.readString(key)));
     }
 

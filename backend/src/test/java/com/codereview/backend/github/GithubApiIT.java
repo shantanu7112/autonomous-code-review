@@ -33,7 +33,6 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.RestClient;
@@ -79,8 +78,7 @@ class GithubApiIT extends ContainerIntegrationTest {
         server.createContext("/", this::handle);
         server.start();
         GithubClient client = new GithubClient(
-            restClient.baseUrl("http://" + server.getAddress().getAddress().getHostAddress() + ":" + server.getAddress().getPort())
-                .requestFactory(new SimpleClientHttpRequestFactory()),
+            restClient.baseUrl("http://" + server.getAddress().getAddress().getHostAddress() + ":" + server.getAddress().getPort()),
             new GithubAppJwt("123", GithubAppConfigTest.pkcs1Pem(key)));
         fetcher = new PullRequestFetcher(client, intake, sessions, pullRequests, files, transactions);
         sync = new GithubSync(client, intake, installations, pullRequests);

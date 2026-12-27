@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -34,7 +35,7 @@ class ErrorHandlingAndSecurityTest {
     @Test
     void malformedJsonReturns400ProblemDetailWithoutStackTrace() throws Exception {
         mvc.perform(post("/api/v1/test/echo")
-                .with(user("dev"))
+                .with(user("dev")).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{malformed-json: true"))
             .andExpect(status().isBadRequest())
@@ -68,7 +69,7 @@ class ErrorHandlingAndSecurityTest {
     @Test
     void wrongContentTypeReturns415ProblemDetail() throws Exception {
         mvc.perform(post("/api/v1/test/echo")
-                .with(user("dev"))
+                .with(user("dev")).with(csrf())
                 .contentType(MediaType.TEXT_PLAIN)
                 .content("plain text"))
             .andExpect(status().isUnsupportedMediaType())
@@ -143,5 +144,15 @@ class ErrorHandlingAndSecurityTest {
         mvc.perform(get("/api/v1/test/echo")
                 .header("Origin", "http://malicious-site.example.com"))
             .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    @Test
+    void changesWithoutACsrfTokenAreRejected() throws Exception {
+        mvc.perform(post("/api/v1/test/echo")
+                .with(user("dev"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"x\"}"))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.title").value("Forbidden"));
     }
 }

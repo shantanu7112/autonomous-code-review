@@ -15,13 +15,14 @@ import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /** The GitHub REST calls we need, authenticated as our GitHub App. */
 public class GithubClient {
 
-    private static final int PAGE_SIZE = 100;
+    static final int PAGE_SIZE = 100;
     /** GitHub lists at most 3000 files of a pull request. */
     private static final int MAX_PAGES = 100;
     private static final Duration DEFAULT_RATE_LIMIT_DELAY = Duration.ofMinutes(1);
@@ -44,12 +45,19 @@ public class GithubClient {
     ) {}
 
     GithubClient(RestClient.Builder builder, GithubAppJwt jwt) {
-        this.http = builder
+        this.http = configure(builder);
+        this.jwt = jwt;
+    }
+
+    static RestClient configure(RestClient.Builder builder) {
+        SimpleClientHttpRequestFactory http = new SimpleClientHttpRequestFactory();
+        http.setConnectTimeout(Duration.ofSeconds(5));
+        http.setReadTimeout(Duration.ofSeconds(20));
+        return builder.requestFactory(http)
             .defaultHeader(HttpHeaders.ACCEPT, "application/vnd.github+json")
             .defaultHeader("X-GitHub-Api-Version", "2022-11-28")
             .defaultHeader(HttpHeaders.USER_AGENT, "autonomous-code-review")
             .build();
-        this.jwt = jwt;
     }
 
     List<Installation> listInstallations() {
@@ -115,7 +123,7 @@ public class GithubClient {
         }).token();
     }
 
-    private static <T> T call(Supplier<T> request) {
+    static <T> T call(Supplier<T> request) {
         try {
             T body = request.get();
             if (body == null) {
@@ -131,6 +139,9 @@ public class GithubClient {
             if (status == 429 || (status == 403 && (headers.containsKey(HttpHeaders.RETRY_AFTER)
                     || "0".equals(headers.getFirst("X-RateLimit-Remaining"))))) {
                 throw new RetryLaterException("GitHub rate limit reached", rateLimitDelay(headers));
+            }
+            if (status == 401) {
+                throw new GithubUnauthorizedException();
             }
             // The body and URL are left out: they may hold private repository details.
             throw new IllegalStateException("GitHub returned " + status);
@@ -154,7 +165,7 @@ public class GithubClient {
         return DEFAULT_RATE_LIMIT_DELAY;
     }
 
-    private static <T> List<T> pages(IntFunction<List<T>> fetch) {
+    static <T> List<T> pages(IntFunction<List<T>> fetch) {
         List<T> all = new ArrayList<>();
         for (int page = 1; page <= MAX_PAGES; page++) {
             List<T> items = fetch.apply(page);

@@ -16,6 +16,15 @@ spring:
       port: ${REDIS_PORT:6379}
       timeout: 2000ms
 
+server:
+  servlet:
+    session:
+      timeout: 8h
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax # strict would drop the cookie when GitHub redirects back after sign-in
+
 management:
   endpoints:
     web:
@@ -35,10 +44,16 @@ management:
 
 app:
   version: 0.1.0-SNAPSHOT
+  # Where users open the dashboard. GitHub sends them back here after sign-in.
+  base-url: ${APP_BASE_URL:http://localhost:3000}
   github:
     app:
       id: ${GITHUB_APP_ID:}
       private-key-path: ${GITHUB_APP_PRIVATE_KEY_PATH:}
+    login:
+      client-id: ${GITHUB_APP_CLIENT_ID:}
+      client-secret: ${GITHUB_APP_CLIENT_SECRET:}
+      slug: ${GITHUB_APP_SLUG:}
   agent:
     base-url: ${AGENT_SERVICE_URL:http://localhost:8001}
   cors:

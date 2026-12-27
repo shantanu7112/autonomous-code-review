@@ -177,8 +177,13 @@ class MigrationIT extends ContainerIntegrationTest {
         UUID findingRef = jdbc.queryForObject("SELECT finding_id FROM github_comments WHERE id = ?", UUID.class, cId);
         assertNull(findingRef);
 
-        // 2. Delete user: cascades down and cleans up installations, repos, prs, sessions
+        // 2. Delete user: the installation and its history stay, without an owner
         jdbc.update("DELETE FROM users WHERE id = ?", uId);
+        assertNull(jdbc.queryForObject("SELECT owner_user_id FROM github_installations WHERE id = ?", UUID.class, iId));
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM review_sessions WHERE id = ?", Integer.class, sId));
+
+        // 3. Delete installation: cascades down and cleans up repos, prs, sessions
+        jdbc.update("DELETE FROM github_installations WHERE id = ?", iId);
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM github_installations WHERE id = ?", Integer.class, iId));
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM repositories WHERE id = ?", Integer.class, rId));
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM pull_requests WHERE id = ?", Integer.class, pId));

@@ -57,6 +57,8 @@ flowchart TD
   - Runs review jobs in a background worker (`ReviewWorker`). PostgreSQL holds the queue; Redis only wakes workers early, and they also poll, so losing Redis delays jobs but never loses them. Each running job holds a lease renewed by a heartbeat. If the worker crashes, the lease expires and the job is run again. Failed jobs are retried with increasing delays, then marked `FAILED`. The worker stays off until a GitHub App is configured.
   - Calls GitHub as a GitHub App with read-only access. Each job stores the files changed by its commit, checking before and after that the commit is still the latest.
   - Compares its records with GitHub at startup and every 10 minutes (`GithubSync`), because GitHub does not resend webhooks that fail.
+  - Signs users in with GitHub. The session cookie is HTTP-only, changes need a CSRF token, and GitHub tokens stay in the server's memory, so restarting the backend signs everyone out.
+  - Shows each user only the repositories GitHub lists for them. The answer is reused for 5 minutes; if GitHub cannot be asked, access is refused.
   - Exposes `/api/v1/system/status` aggregating health across backend, database, Redis, and AI agent with a bounded 2-second timeout.
   - Exposes Spring Boot Actuator probes: `/actuator/health/liveness` and `/actuator/health/readiness` (grouping DB and Redis).
   - Injects and propagates `X-Request-Id` correlation IDs across all requests, logging MDC contexts, and error responses.

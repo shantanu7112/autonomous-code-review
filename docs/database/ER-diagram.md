@@ -1,6 +1,6 @@
 # Database Entity-Relationship (ER) Model & Schema Specification
 
-This document details the relational data model for the **Autonomous AI Code Review & Repair System**, derived from Flyway migrations `V1__init_schema.sql` (16 tables), `V2__updated_at_trigger.sql` and `V3__github_integration.sql` (2 more tables).
+This document details the relational data model for the **Autonomous AI Code Review & Repair System**, derived from Flyway migrations `V1__init_schema.sql` (16 tables), `V2__updated_at_trigger.sql` , `V3__github_integration.sql` (2 more tables) and `V4__keep_installations_when_owner_is_deleted.sql`.
 
 ---
 
@@ -50,7 +50,7 @@ erDiagram
     GITHUB_INSTALLATIONS {
         uuid id PK "DEFAULT gen_random_uuid()"
         bigint installation_id UK
-        uuid owner_user_id FK "nullable, REFERENCES users(id) ON DELETE CASCADE"
+        uuid owner_user_id FK "nullable, REFERENCES users(id) ON DELETE SET NULL"
         varchar account_login
         varchar account_type
         boolean active
@@ -231,7 +231,7 @@ erDiagram
 ## 2. Relational Explanations
 
 1. **`roles` and `users` (via `user_roles`)**: Implements Role-Based Access Control (RBAC). The `roles` table is seeded with immutable system roles (`ADMIN`, `DEVELOPER`, `VIEWER`), and `user_roles` acts as a composite primary key join table (`user_id`, `role_id`). Deleting a user cascades and removes their role assignments.
-2. **`users` to `github_installations`**: Represents GitHub App installations. The owner is `NULL` until a signed-in user claims the installation, because installation webhooks do not identify a platform user. A user can connect multiple GitHub organizations or personal accounts, and deleting a user account cascades to remove their installations and downstream repositories.
+2. **`users` to `github_installations`**: Represents GitHub App installations. The owner is `NULL` until a signed-in user claims the installation, because installation webhooks do not identify a platform user. A user can connect multiple GitHub organizations or personal accounts, and deleting a user account leaves the installation and its history in place without an owner.
 3. **`github_installations` to `repositories`**: Captures repositories synchronized from a GitHub installation. Every repository is tied to an active installation, and repositories carry repository-specific analysis configurations stored in a flexible `JSONB` `settings` column.
 4. **`repositories` to `pull_requests`**: Stores pull requests submitted to a repository. Each pull request tracks the PR number, author, current head commit SHA, and lifecycle state (`OPEN`, `CLOSED`, `MERGED`).
 5. **`pull_requests` to `review_sessions`**: Tracks autonomous review execution runs triggered for a pull request. A review session records the exact `commit_sha` analyzed, start and finish timestamps, and overall execution status.

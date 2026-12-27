@@ -5,6 +5,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import App from "./App";
 import Overview from "./pages/Overview";
 import * as client from "./api/client";
+import * as dashboard from "./api/dashboard";
 
 // Helper to create a fresh QueryClient for each test
 function createTestQueryClient() {
@@ -21,6 +22,7 @@ function createTestQueryClient() {
 describe("Section 6.5 Frontend Tests", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    vi.spyOn(dashboard, "fetchSession").mockResolvedValue({ loginEnabled: true, installUrl: null, user: null });
   });
 
   afterEach(() => {

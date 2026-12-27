@@ -1,10 +1,15 @@
 package com.codereview.backend.review;
 
+import com.codereview.backend.dashboard.ReviewView;
 import com.codereview.backend.github.PullRequest;
 import com.codereview.backend.github.ReviewTarget;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -93,4 +98,26 @@ public interface ReviewSessionRepository extends JpaRepository<ReviewSession, UU
         SET status = 'SUPERSEDED', finished_at = now(), locked_by = NULL, lease_expires_at = NULL
         WHERE id = :id AND locked_by = :token AND status = 'RUNNING'""")
     int markSuperseded(UUID id, String token);
+
+    /** A null status matches everything. */
+    @Query(value = """
+        SELECT new com.codereview.backend.dashboard.ReviewView(
+            s.id, p.id, r.fullName, p.number, p.title, s.commitSha, s.status, s.attempts,
+            s.nextAttemptAt, s.createdAt, s.startedAt, s.finishedAt)
+        FROM ReviewSession s JOIN s.pullRequest p JOIN p.repository r
+        WHERE r.active = true AND r.githubRepoId IN :visible AND s.status = COALESCE(:status, s.status)
+        ORDER BY s.createdAt DESC, s.id""",
+        countQuery = """
+        SELECT COUNT(s) FROM ReviewSession s JOIN s.pullRequest p JOIN p.repository r
+        WHERE r.active = true AND r.githubRepoId IN :visible AND s.status = COALESCE(:status, s.status)""")
+    Page<ReviewView> findViews(Collection<Long> visible, ReviewStatus status, Pageable pageable);
+
+    @Query("""
+        SELECT new com.codereview.backend.dashboard.ReviewView(
+            s.id, p.id, r.fullName, p.number, p.title, s.commitSha, s.status, s.attempts,
+            s.nextAttemptAt, s.createdAt, s.startedAt, s.finishedAt)
+        FROM ReviewSession s JOIN s.pullRequest p JOIN p.repository r
+        WHERE p.id = :pullRequestId
+        ORDER BY s.createdAt DESC, s.id""")
+    List<ReviewView> findViewsForPullRequest(UUID pullRequestId);
 }

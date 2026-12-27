@@ -27,7 +27,6 @@ class GithubAppConfigTest {
 
     private final ApplicationContextRunner app = new ApplicationContextRunner()
         .withInitializer(context -> new MockRepositories().initialize((GenericApplicationContext) context))
-        .withBean(PullRequestFileRepository.class, () -> mock(PullRequestFileRepository.class))
         .withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))
         .withBean(WebhookIntakeService.class, () -> mock(WebhookIntakeService.class))
         .withBean(RestClient.Builder.class, RestClient::builder)

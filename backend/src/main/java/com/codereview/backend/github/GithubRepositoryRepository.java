@@ -1,7 +1,9 @@
 package com.codereview.backend.github;
 
+import com.codereview.backend.dashboard.RepositoryView;
 import jakarta.persistence.LockModeType;
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -43,4 +45,13 @@ public interface GithubRepositoryRepository extends JpaRepository<GithubReposito
         UPDATE GithubRepository r SET r.active = false
         WHERE r.installation = :installation AND r.githubRepoId IN :githubRepoIds""")
     void deactivate(GithubInstallation installation, Collection<Long> githubRepoIds);
+
+    @Query("""
+        SELECT new com.codereview.backend.dashboard.RepositoryView(
+            r.id, r.fullName, r.privateRepository, r.defaultBranch, r.autoReview,
+            (SELECT COUNT(p) FROM PullRequest p WHERE p.repository = r AND p.state = 'OPEN'))
+        FROM GithubRepository r
+        WHERE r.active = true AND r.githubRepoId IN :visible
+        ORDER BY r.fullName""")
+    List<RepositoryView> findViews(Collection<Long> visible);
 }
