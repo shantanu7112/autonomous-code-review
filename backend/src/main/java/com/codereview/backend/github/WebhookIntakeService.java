@@ -1,6 +1,7 @@
 package com.codereview.backend.github;
 
 import com.codereview.backend.github.GithubWebhookPayload.Account;
+import com.codereview.backend.github.GithubWebhookPayload.Installation;
 import com.codereview.backend.github.GithubWebhookPayload.Pull;
 import com.codereview.backend.github.GithubWebhookPayload.Repo;
 import com.codereview.backend.review.ReviewQueuedEvent;
@@ -83,6 +84,44 @@ public class WebhookIntakeService {
         return WebhookResult.ACCEPTED;
     }
 
+    /**
+     * Records an installation as GitHub's API reports it. {@code repos} is the complete list of repositories it
+     * can access, or null if unknown. Returns false if the installation was already removed.
+     */
+    @Transactional
+    public boolean syncInstallation(Installation current, List<Repo> repos) {
+        GithubInstallation installation = lockInstallation(current, current.account());
+        if (!installation.isActive()) {
+            return false;
+        }
+        installation.setAccountLogin(current.account().login());
+        installation.setAccountType(current.account().type());
+        installation.setSuspendedAt(current.suspendedAt());
+        if (repos != null) {
+            repositories.deactivateAll(installation);
+            grantAccess(installation, repos);
+        }
+        return true;
+    }
+
+    @Transactional
+    public void removeInstallation(long installationId) {
+        installations.lockByInstallationId(installationId).ifPresent(this::remove);
+    }
+
+    /** Records a pull request as GitHub's API reports it, and queues a review if its commit has none. */
+    @Transactional
+    public boolean syncPullRequest(long installationId, Pull pull) {
+        Repo repo = require(require(pull.base(), "pull_request.base").repo(), "pull_request.base.repo");
+        return applyPullRequest(null, new GithubWebhookPayload(
+            "synchronize", new Installation(installationId, null, null), repo, pull, null, null, null));
+    }
+
+    private void remove(GithubInstallation installation) {
+        installation.setActive(false);
+        repositories.deactivateAll(installation);
+    }
+
     private GithubWebhookPayload parse(byte[] body) {
         GithubWebhookPayload payload;
         try {
@@ -94,11 +133,10 @@ public class WebhookIntakeService {
     }
 
     private boolean applyInstallation(GithubWebhookPayload payload) {
-        GithubInstallation installation = lockInstallation(payload, require(payload.installation(), "installation").account());
+        GithubInstallation installation = lockInstallation(payload.installation(), require(payload.installation(), "installation").account());
         switch (payload.action()) {
             case "deleted" -> {
-                installation.setActive(false);
-                repositories.deactivateAll(installation);
+                remove(installation);
                 return true;
             }
             case "created", "suspend", "unsuspend" -> {
@@ -126,7 +164,7 @@ public class WebhookIntakeService {
     }
 
     private boolean applyInstallationRepositories(GithubWebhookPayload payload) {
-        GithubInstallation installation = lockInstallation(payload, require(payload.installation(), "installation").account());
+        GithubInstallation installation = lockInstallation(payload.installation(), require(payload.installation(), "installation").account());
         if (!installation.isActive()) {
             return false;
         }
@@ -155,7 +193,7 @@ public class WebhookIntakeService {
         PullRequestState state = state(pull);
 
         // This may be the first event we see, because GitHub does not guarantee delivery order.
-        GithubInstallation installation = lockInstallation(payload, repo.owner());
+        GithubInstallation installation = lockInstallation(payload.installation(), repo.owner());
         if (!installation.isActive() || installation.getSuspendedAt() != null) {
             return false;
         }
@@ -220,8 +258,8 @@ public class WebhookIntakeService {
     }
 
     /** Finds or creates the installation and holds its row lock until the transaction ends. */
-    private GithubInstallation lockInstallation(GithubWebhookPayload payload, Account account) {
-        long id = require(require(payload.installation(), "installation").id(), "installation.id");
+    private GithubInstallation lockInstallation(Installation installation, Account account) {
+        long id = require(require(installation, "installation").id(), "installation.id");
         installations.insertIfAbsent(id, require(require(account, "account").login(), "account.login"), account.type());
         return installations.lockByInstallationId(id).orElseThrow();
     }

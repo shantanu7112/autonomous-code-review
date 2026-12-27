@@ -44,5 +44,5 @@ record GithubWebhookPayload(
         @JsonProperty("updated_at") Instant updatedAt
     ) {}
 
-    record Ref(String sha, String ref) {}
+    record Ref(String sha, String ref, Repo repo) {}
 }

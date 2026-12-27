@@ -35,6 +35,10 @@ management:
 
 app:
   version: 0.1.0-SNAPSHOT
+  github:
+    app:
+      id: ${GITHUB_APP_ID:}
+      private-key-path: ${GITHUB_APP_PRIVATE_KEY_PATH:}
   agent:
     base-url: ${AGENT_SERVICE_URL:http://localhost:8001}
   cors:

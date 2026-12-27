@@ -132,6 +132,11 @@ public class ReviewWorker implements SmartLifecycle {
         }
 
         try {
+            if (failure instanceof JobSupersededException) {
+                queue.supersede(job);
+                log.info("Review job {} is out of date: {}", job.id(), failure.getMessage());
+                return;
+            }
             boolean recorded = failure == null ? queue.complete(job) : queue.fail(job, failure);
             if (!recorded) {
                 log.info("Discarded result of review job {}: it was superseded or its lease expired", job.id());

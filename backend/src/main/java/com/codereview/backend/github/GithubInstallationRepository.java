@@ -1,6 +1,7 @@
 package com.codereview.backend.github;
 
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -22,4 +23,7 @@ public interface GithubInstallationRepository extends JpaRepository<GithubInstal
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT i FROM GithubInstallation i WHERE i.installationId = :installationId")
     Optional<GithubInstallation> lockByInstallationId(long installationId);
+
+    @Query("SELECT i.installationId FROM GithubInstallation i WHERE i.active = true")
+    List<Long> findActiveInstallationIds();
 }

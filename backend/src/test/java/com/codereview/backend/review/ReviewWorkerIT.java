@@ -91,6 +91,9 @@ class ReviewWorkerIT extends ContainerIntegrationTest {
             @Override public boolean fail(ReviewJob job, Throwable cause) {
                 return transactions.execute(s -> target.fail(job, cause));
             }
+            @Override public boolean supersede(ReviewJob job) {
+                return transactions.execute(s -> target.supersede(job));
+            }
             @Override public int recoverAbandoned() {
                 return transactions.execute(s -> target.recoverAbandoned());
             }
@@ -218,6 +221,30 @@ class ReviewWorkerIT extends ContainerIntegrationTest {
         assertTrue(((String) job(id).get("last_error")).contains("bad job"));
         assertNotNull(job(id).get("finished_at"));
         awaitStatus(addJob("b"), "FAILED");
+    }
+
+    @Test
+    void processorCanEndAJobEarlyOrDelayItsRetry() throws Exception {
+        UUID permanent = addJob("a");
+        UUID superseded = addJob("b");
+        UUID limited = addJob("c");
+        start(fast(LONG, LONG, 5), job -> {
+            if (job.equals(permanent)) {
+                throw new PermanentJobException("gone");
+            }
+            if (job.equals(superseded)) {
+                throw new JobSupersededException("newer commit");
+            }
+            throw new RetryLaterException("rate limit", Duration.ofMinutes(30));
+        });
+        awaitStatus(permanent, "FAILED");
+        assertEquals(1, job(permanent).get("attempts"));
+        awaitStatus(superseded, "SUPERSEDED");
+        await(() -> job(limited).get("last_error") != null);
+        assertEquals("QUEUED", job(limited).get("status"));
+        Double delay = jdbc.queryForObject("SELECT extract(epoch FROM next_attempt_at - updated_at)::float8 "
+            + "FROM review_sessions WHERE id = ?", Double.class, limited);
+        assertEquals(1800, delay, 1);
     }
 
     @Test

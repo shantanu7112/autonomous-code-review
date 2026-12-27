@@ -47,12 +47,20 @@ public class ReviewJobQueue {
     /** Schedules a retry, or marks the job FAILED if none are left. Returns false if the claim was lost. */
     @Transactional
     public boolean fail(ReviewJob job, Throwable cause) {
+        int maxAttempts = cause instanceof PermanentJobException ? 1 : properties.maxAttempts();
+        Duration minDelay = cause instanceof RetryLaterException later ? later.getDelay() : Duration.ZERO;
         String error = String.valueOf(cause).replace("\0", "");
         if (error.length() > MAX_ERROR_LENGTH) {
             error = error.substring(0, MAX_ERROR_LENGTH);
         }
-        return sessions.retryOrFail(job.id(), job.token(), error, properties.maxAttempts(),
-            seconds(properties.retryDelay()), seconds(properties.maxRetryDelay())) == 1;
+        return sessions.retryOrFail(job.id(), job.token(), error, maxAttempts,
+            seconds(properties.retryDelay()), seconds(properties.maxRetryDelay()), seconds(minDelay)) == 1;
+    }
+
+    /** Ends a job whose commit is out of date. Returns false if that was already recorded. */
+    @Transactional
+    public boolean supersede(ReviewJob job) {
+        return sessions.markSuperseded(job.id(), job.token()) == 1;
     }
 
     /** Requeues jobs whose worker stopped sending heartbeats. */

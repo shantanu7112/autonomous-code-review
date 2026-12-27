@@ -1,6 +1,7 @@
 package com.codereview.backend.review;
 
 import com.codereview.backend.github.PullRequest;
+import com.codereview.backend.github.ReviewTarget;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
@@ -64,10 +65,11 @@ public interface ReviewSessionRepository extends JpaRepository<ReviewSession, UU
         SET status = CASE WHEN attempts >= :maxAttempts THEN 'FAILED' ELSE 'QUEUED' END,
             finished_at = CASE WHEN attempts >= :maxAttempts THEN now() END,
             next_attempt_at = now()
-                + LEAST(:delaySeconds * power(2, attempts - 1), :maxDelaySeconds) * INTERVAL '1 second',
+                + GREATEST(:minDelaySeconds, LEAST(:delaySeconds * power(2, attempts - 1), :maxDelaySeconds)) * INTERVAL '1 second',
             last_error = :error, locked_by = NULL, lease_expires_at = NULL
         WHERE id = :id AND locked_by = :token AND status = 'RUNNING'""")
-    int retryOrFail(UUID id, String token, String error, int maxAttempts, double delaySeconds, double maxDelaySeconds);
+    int retryOrFail(UUID id, String token, String error, int maxAttempts, double delaySeconds, double maxDelaySeconds,
+        double minDelaySeconds);
 
     @Modifying
     @Query(nativeQuery = true, value = """
@@ -78,4 +80,17 @@ public interface ReviewSessionRepository extends JpaRepository<ReviewSession, UU
             locked_by = NULL, lease_expires_at = NULL
         WHERE status = 'RUNNING' AND lease_expires_at < now()""")
     int recoverAbandoned(int maxAttempts);
+
+    @Query("""
+        SELECT new com.codereview.backend.github.ReviewTarget(p.id, s.commitSha, p.number, r.fullName, i.installationId)
+        FROM ReviewSession s JOIN s.pullRequest p JOIN p.repository r JOIN r.installation i
+        WHERE s.id = :id""")
+    Optional<ReviewTarget> findTarget(UUID id);
+
+    @Modifying
+    @Query(nativeQuery = true, value = """
+        UPDATE review_sessions
+        SET status = 'SUPERSEDED', finished_at = now(), locked_by = NULL, lease_expires_at = NULL
+        WHERE id = :id AND locked_by = :token AND status = 'RUNNING'""")
+    int markSuperseded(UUID id, String token);
 }

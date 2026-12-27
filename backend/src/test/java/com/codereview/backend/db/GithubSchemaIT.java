@@ -137,7 +137,7 @@ class GithubSchemaIT extends ContainerIntegrationTest {
         for (FileChangeStatus status : FileChangeStatus.values()) {
             files.saveAndFlush(new PullRequestFile(pr, "sha-1", status.name(), status));
         }
-        assertEquals(FileChangeStatus.values().length, files.count());
+        assertEquals(FileChangeStatus.values().length, files.findByPullRequestAndCommitShaOrderByFilePath(pr, "sha-1").size());
     }
 
     @Test

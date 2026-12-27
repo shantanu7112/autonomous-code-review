@@ -43,6 +43,8 @@ cp .env.example .env
 | `AGENT_SERVICE_URL` | Backend | `http://localhost:8001` | No | Base URL for downstream FastAPI AI agent service. |
 | `GITHUB_WEBHOOK_SECRET` | Backend | `local-dev-secret-do-not-use-in-prod` | **Yes** | HMAC SHA-256 secret. In `prod`, missing/blank fails startup. |
 | `APP_REVIEW_WORKER_CONCURRENCY` | Backend | `2` | No | Review jobs run at once per backend instance. Other worker timings are listed in `ReviewWorkerProperties`. |
+| `GITHUB_APP_ID` | Backend | *(blank)* | No | ID of the GitHub App. If this or the key path is blank, the backend never calls GitHub and review jobs stay queued. |
+| `GITHUB_APP_PRIVATE_KEY_PATH` | Backend | *(blank)* | No | Absolute path of the app's private key on your machine. Keep it outside the repository. Docker Compose mounts it read-only. |
 | `CORS_ALLOWED_ORIGINS` | Backend | `http://localhost:3000` | No | Comma-separated list of allowed CORS origins. |
 | `MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE` | Backend | `health,info,prometheus` | No | Actuator web management endpoints exposed. |
 | `AGENT_REDIS_URL` | AI Agent | `redis://localhost:6379/0` | Yes | Redis URL for AI agent state and caching. |
