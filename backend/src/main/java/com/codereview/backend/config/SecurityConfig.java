@@ -2,7 +2,6 @@ package com.codereview.backend.config;
 
 import com.codereview.backend.auth.GithubLoginConfig;
 import com.codereview.backend.auth.GithubLoginHandler;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Arrays;
 import java.util.List;
@@ -23,6 +22,7 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import tools.jackson.databind.ObjectMapper;
 
 @Configuration
 public class SecurityConfig {

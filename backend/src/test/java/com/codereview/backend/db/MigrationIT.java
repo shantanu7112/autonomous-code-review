@@ -20,9 +20,9 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.actuate.health.HealthComponent;
-import org.springframework.boot.actuate.health.HealthEndpoint;
-import org.springframework.boot.actuate.health.Status;
+import org.springframework.boot.health.actuate.endpoint.HealthDescriptor;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
+import org.springframework.boot.health.contributor.Status;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -216,7 +216,7 @@ class MigrationIT extends ContainerIntegrationTest {
         assertEquals("UP", status.database());
         assertEquals("UP", status.redis());
 
-        HealthComponent health = healthEndpoint.health();
+        HealthDescriptor health = healthEndpoint.health();
         assertEquals(Status.UP, health.getStatus());
     }
 }

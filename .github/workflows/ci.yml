@@ -100,12 +100,26 @@ jobs:
   trivy-fs:
     name: Security Scan - Trivy Filesystem (Report Only)
     runs-on: ubuntu-latest
+    needs: backend # Reuses the Maven cache that job saves
     continue-on-error: true # Non-blocking security audit
+    env:
+      # Trivy's own Maven lookups are rate limited (HTTP 429), so it reads the local repository instead.
+      TRIVY_OFFLINE_SCAN: "true"
     steps:
       - uses: actions/checkout@v4
-      - name: Run Trivy vulnerability scanner in fs mode
-        uses: aquasecurity/trivy-action@master
+      - uses: actions/setup-java@v4
         with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # Required: without these files an offline scan skips most backend dependencies and still passes.
+      - name: Download backend dependencies
+        run: mvn -B -q dependency:resolve
+        working-directory: backend
+      - name: Run Trivy vulnerability scanner in fs mode
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: "v0.77.0"
           scan-type: "fs"
           format: "table"
           exit-code: "0"

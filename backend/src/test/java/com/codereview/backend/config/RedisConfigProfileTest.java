@@ -8,16 +8,16 @@ import com.codereview.backend.CodeReviewBackendApplication;
 import com.codereview.backend.testutil.MockRepositories;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
-import org.springframework.boot.autoconfigure.data.redis.RedisProperties;
+import org.springframework.boot.data.redis.autoconfigure.DataRedisProperties;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
 class RedisConfigProfileTest {
 
     private static final String EXCLUDE_DB =
-        "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
-        + "org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration,"
-        + "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration";
+        "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
+        + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
+        + "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration";
 
     @Test
     void localAndTestProfilesStartWithoutRedisUrlAndKeepRedisEnabled() {
@@ -32,7 +32,7 @@ class RedisConfigProfileTest {
                         "management.endpoint.health.validate-group-membership=false"
                     )
                     .run()) {
-                RedisProperties props = ctx.getBean(RedisProperties.class);
+                DataRedisProperties props = ctx.getBean(DataRedisProperties.class);
                 assertNull(props.getUrl(), "spring.data.redis.url must be null when REDIS_URL is absent");
                 assertEquals("localhost", props.getHost());
                 assertEquals(6379, props.getPort());
@@ -54,7 +54,7 @@ class RedisConfigProfileTest {
                     "management.endpoint.health.validate-group-membership=false"
                 )
                 .run()) {
-            RedisProperties props = ctx.getBean(RedisProperties.class);
+            DataRedisProperties props = ctx.getBean(DataRedisProperties.class);
             assertNull(props.getUrl());
         }
     }
@@ -74,7 +74,7 @@ class RedisConfigProfileTest {
                     "management.endpoint.health.validate-group-membership=false"
                 )
                 .run()) {
-            RedisProperties props = ctx.getBean(RedisProperties.class);
+            DataRedisProperties props = ctx.getBean(DataRedisProperties.class);
             assertNull(props.getUrl());
             assertTrue(ctx.getEnvironment().getProperty("management.health.redis.enabled", Boolean.class, true));
         }
@@ -93,7 +93,7 @@ class RedisConfigProfileTest {
                     "management.endpoint.health.validate-group-membership=false"
                 )
                 .run()) {
-            RedisProperties props = ctx.getBean(RedisProperties.class);
+            DataRedisProperties props = ctx.getBean(DataRedisProperties.class);
             assertEquals("redis://redis-prod:6380/2", props.getUrl());
         }
     }

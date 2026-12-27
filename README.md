@@ -1,6 +1,9 @@
 # Autonomous AI Code Review & Repair System
 
-Phase 1 scaffold. Services: `backend` (Spring Boot), `ai-agent` (FastAPI + LangGraph),
+Connects to GitHub, finds pull requests and fetches their changed files. AI review is the next phase;
+no code is reviewed yet.
+
+Services: `backend` (Spring Boot), `ai-agent` (FastAPI + LangGraph),
 `frontend` (React + Vite + Tailwind), `sandbox` (hardened Docker runner), Postgres, Redis.
 
 ## Run locally
@@ -13,13 +16,22 @@ docker compose up --build
 - Agent: http://localhost:8001/health
 - Connectivity check: `curl localhost:8080/api/v1/system/status`
 
+Signing in and seeing pull requests needs a GitHub App. See `docs/Environment-Setup.md`.
+
 ## Tests
 ```bash
 (cd ai-agent && pip install -r requirements-dev.txt && pytest)
 (cd sandbox && pip install pytest && pytest)
-(cd backend && mvn verify)          # MigrationIT needs Docker
+(cd backend && mvn verify)          # integration tests need Docker
 (cd frontend && npm install && npm test)
 ```
 
 ## Roadmap
-See `docs/PROGRESS.md` and the 9-phase plan in your project brief. Next: Phase 2 (GitHub App, JWT auth, Redis job queue).
+| Phase | Scope | Status |
+| :--- | :--- | :--- |
+| 1 | Foundation: services, database, health dashboard, CI | Done |
+| 2 | GitHub App, webhooks, durable review jobs, sign-in, dashboard | Done |
+| 3 | AI review: findings with severity and explanation. Never changes the repository | Next |
+| 4 | Autonomous repair: fixes tested in the sandbox and approved by a person. Never merges automatically | Planned |
+
+Production readiness (Azure, Terraform, observability) follows Phase 4. Details are in `docs/PROGRESS.md`.

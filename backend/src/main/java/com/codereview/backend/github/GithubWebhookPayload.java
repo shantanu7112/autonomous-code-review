@@ -36,13 +36,22 @@ record GithubWebhookPayload(
         String title,
         String body,
         String state,
-        boolean merged,
-        boolean draft,
+        Boolean merged,
+        Boolean draft,
         Account user,
         Ref head,
         Ref base,
         @JsonProperty("updated_at") Instant updatedAt
-    ) {}
+    ) {
+        /** GitHub leaves this out when it lists pull requests. */
+        boolean isMerged() {
+            return Boolean.TRUE.equals(merged);
+        }
+
+        boolean isDraft() {
+            return Boolean.TRUE.equals(draft);
+        }
+    }
 
     record Ref(String sha, String ref, Repo repo) {}
 }

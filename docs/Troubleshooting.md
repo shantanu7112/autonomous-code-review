@@ -1,6 +1,6 @@
 # Troubleshooting & Failure Mode Diagnostics
 
-This guide covers known operational failure modes, symptoms, diagnostic commands, and recovery procedures across all Phase 1 services.
+This guide covers known operational failure modes, symptoms, diagnostic commands, and recovery procedures across all services.
 
 ---
 

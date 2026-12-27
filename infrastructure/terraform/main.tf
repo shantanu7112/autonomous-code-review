@@ -1,4 +1,4 @@
-# Placeholder for Phase 9. Intended resources: ACR, Container Apps, PostgreSQL Flexible Server,
+# Placeholder for production readiness (after Phase 4). Intended resources: ACR, Container Apps, PostgreSQL Flexible Server,
 # Azure Cache for Redis, Key Vault, Blob Storage, Log Analytics + Application Insights.
 terraform {
   required_version = ">= 1.6"

@@ -64,7 +64,7 @@ Phase 1 establishes the production-ready foundation for the Autonomous AI Code R
 
 ---
 
-## Test Verification Summary
+## Phase 1 Test Verification Summary
 
 | Test Suite | Total Tests | Passed | Failed | Skipped | Status / Note |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -87,15 +87,53 @@ Phase 1 establishes the production-ready foundation for the Autonomous AI Code R
 
 ---
 
-## Phase 2: Autonomous Review & Repair (Deferred Scope)
+## Phase 2: GitHub Integration & Review Jobs (COMPLETED)
 
-The following items remain intentionally stubbed and are scheduled for Phase 2:
-- GitHub App authentication & installation access token generation.
-- Redis job queue producer and background consumer workers.
+A completed review job means the pull request's changed files were fetched. Nothing is reviewed yet.
+
+### Deliverables Completed
+- **GitHub App:** read-only access to code and pull requests, using short-lived installation tokens.
+- **Webhooks:** signature check, then the event, pull request state and review job are saved in one transaction. Duplicate and out-of-order events are ignored.
+- **Review jobs:** a PostgreSQL queue with leases, heartbeats, retries and crash recovery. Redis only wakes the workers.
+- **Sync:** compares records with GitHub at startup and every 10 minutes, to catch missed webhooks.
+- **Sign-in and dashboard:** GitHub sign-in, and pages for repositories, pull requests and review jobs. Users see only repositories they can access on GitHub.
+- **Database:** migrations `V3__github_integration.sql` and `V4__keep_installations_when_owner_is_deleted.sql`.
+
+### Test Results
+49 backend unit, 70 backend integration and 18 frontend tests pass. Sign-in, the sync and a review job were also checked against GitHub itself.
+
+### Security Upgrade
+Spring Boot 3.3.2 was out of support, so it was upgraded to 4.1.4, along with React Router 7 and a newer axios. A Trivy scan on 2026-12-28 found no known issues in the backend and frontend libraries the app ships (previously 16 critical and 46 high).
+
+### Known Limits
+- Real webhook deliveries are untested, because they need a public address. The sync covers for them.
+- Sessions are kept in memory, so restarting the backend signs everyone out.
+- The Analytics and Settings pages are placeholders.
+- The Playwright tests do not run in CI.
+- The Trivy scan does not cover the Python services, because their requirements have no exact versions.
+
+---
+
+## Phase 3: AI Review (NEXT)
+
+Reports findings but never changes the repository.
 - Real LLM provider integrations (OpenAI, Anthropic, Azure OpenAI).
 - Static analysis engine integrations (Semgrep, PMD, SonarQube).
-- Multi-iteration autonomous patch repair loop.
-- Sandbox execution worker service for building and testing untrusted PR code.
-- Automated PR comment publication and checks API updates on GitHub.
+- Findings saved with severity and explanation, and shown in the dashboard.
+- Pull request comments and checks on GitHub.
 - Evaluation framework benchmarking precision and recall.
-- Terraform infrastructure provisioning modules for Azure/GCP.
+
+---
+
+## Phase 4: Autonomous Repair (PLANNED)
+
+Every patch needs a person's approval, and nothing is merged automatically.
+- Sandbox worker that builds and tests untrusted pull request code.
+- Multi-iteration patch and repair loop.
+
+---
+
+## Production Readiness (AFTER PHASE 4)
+
+- Terraform modules for Azure.
+- Observability.

@@ -66,7 +66,7 @@ cp .env.example .env
 
 ## 3. Running with Docker Compose (Recommended)
 
-To start the entire Phase 1 foundation stack with deterministic startup ordering and healthchecks:
+To start the entire stack with deterministic startup ordering and healthchecks:
 
 ```bash
 # 1. Ensure .env is populated

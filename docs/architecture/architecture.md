@@ -1,4 +1,4 @@
-# System Architecture (Phase 1 Foundation)
+# System Architecture
 
 This document describes the high-level architecture, service boundaries, communication patterns, and security perimeter for the **Autonomous AI Code Review & Repair System**.
 
@@ -18,7 +18,7 @@ flowchart TD
     end
 
     subgraph Core["Core Application Tier"]
-        BE["Backend Core API (Spring Boot 3.3 / Java 21)<br/>Port 8080"]
+        BE["Backend Core API (Spring Boot 4.1 / Java 21)<br/>Port 8080"]
         AG["AI Agent Service (FastAPI / LangGraph / Python 3.12)<br/>Port 8001"]
     end
 
@@ -40,8 +40,8 @@ flowchart TD
     BE -->|"REST Probe /api/v1/system/status"| AG
 
     AG -->|"Async Redis Client"| RD
-    AG -.->|"Future LLM Provider Calls<br/>(Abstracted in Phase 1)"| ExtLLM[LLM API]
-    AG -.->|"Test Execution (Phase 2)"| SB
+    AG -.->|"LLM Provider Calls<br/>(Phase 3)"| ExtLLM[LLM API]
+    AG -.->|"Test Execution (Phase 4)"| SB
 ```
 
 ---
@@ -49,7 +49,7 @@ flowchart TD
 ## 2. Component Boundaries & Responsibilities
 
 ### 2.1 Backend Core API (`backend/`)
-- **Technology Stack:** Spring Boot 3.3.2, Java 21, Maven.
+- **Technology Stack:** Spring Boot 4.1, Java 21, Maven.
 - **Responsibilities:**
   - Ingests and verifies GitHub webhook payloads (`X-Hub-Signature-256`) before deserializing request bodies.
   - Enforces request body buffer limits (25 MB, GitHub's own maximum; HTTP 413 on overflow).
@@ -63,7 +63,7 @@ flowchart TD
   - Exposes Spring Boot Actuator probes: `/actuator/health/liveness` and `/actuator/health/readiness` (grouping DB and Redis).
   - Injects and propagates `X-Request-Id` correlation IDs across all requests, logging MDC contexts, and error responses.
   - Returns RFC 7807 `ProblemDetail` structures for all client and server exceptions, suppressing stack traces.
-  - Applies Flyway database migrations (`V1__init_schema.sql`, `V2__updated_at_trigger.sql`).
+  - Applies Flyway database migrations from `db/migration` at startup.
 
 ### 2.2 AI Agent Service (`ai-agent/`)
 - **Technology Stack:** FastAPI, Python 3.12, LangGraph, Pydantic v2.

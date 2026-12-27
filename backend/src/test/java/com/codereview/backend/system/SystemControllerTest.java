@@ -61,8 +61,7 @@ class SystemControllerTest {
         SystemController controller = new SystemController(agentClient, "0.1.0-SNAPSHOT", mockDs, mockRedis);
         SystemStatusResponse res = controller.status();
 
-        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper()
-                .registerModule(new com.fasterxml.jackson.datatype.jsr310.JavaTimeModule());
+        tools.jackson.databind.ObjectMapper mapper = new tools.jackson.databind.ObjectMapper();
         System.out.println("LIVE_STATUS_ENDPOINT_OUTPUT: " + mapper.writeValueAsString(res));
 
         assertEquals("UP", res.backend());
