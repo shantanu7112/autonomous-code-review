@@ -6,19 +6,19 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs the full application against throwaway PostgreSQL and Redis containers shared by all subclasses. */
 @SpringBootTest
 @ExtendWith(DockerAvailableCondition.class)
 public abstract class ContainerIntegrationTest {
 
-    protected static PostgreSQLContainer<?> postgres;
+    protected static PostgreSQLContainer postgres;
     protected static GenericContainer<?> redis;
 
     static {
         if (isDockerAvailable()) {
-            postgres = new PostgreSQLContainer<>("postgres:16-alpine")
+            postgres = new PostgreSQLContainer("postgres:16-alpine")
                 .withDatabaseName("codereview")
                 .withUsername("codereview")
                 .withPassword("codereview");

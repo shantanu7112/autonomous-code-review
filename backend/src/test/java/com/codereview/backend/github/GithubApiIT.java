@@ -183,8 +183,7 @@ class GithubApiIT extends ContainerIntegrationTest {
 
     /** Records pull request 7 as a webhook would, and returns its queued job. */
     private UUID queueJob(String sha) throws Exception {
-        intake.syncPullRequest(installation, new com.fasterxml.jackson.databind.ObjectMapper().findAndRegisterModules()
-            .configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+        intake.syncPullRequest(installation, new tools.jackson.databind.ObjectMapper()
             .readValue(pull(7, sha, "open", 1), GithubWebhookPayload.Pull.class));
         return jdbc.queryForObject("SELECT s.id FROM review_sessions s JOIN pull_requests p ON p.id = s.pull_request_id "
             + "JOIN repositories r ON r.id = p.repository_id WHERE r.github_repo_id = ? AND s.commit_sha = ?",

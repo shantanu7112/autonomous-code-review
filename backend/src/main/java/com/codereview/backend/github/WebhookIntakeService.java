@@ -8,8 +8,6 @@ import com.codereview.backend.review.ReviewQueuedEvent;
 import com.codereview.backend.review.ReviewSession;
 import com.codereview.backend.review.ReviewSessionRepository;
 import com.codereview.backend.review.ReviewStatus;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -18,6 +16,8 @@ import java.util.Set;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Applies a verified webhook to the database.
@@ -126,7 +126,7 @@ public class WebhookIntakeService {
         GithubWebhookPayload payload;
         try {
             payload = objectMapper.readValue(body, GithubWebhookPayload.class);
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             throw new InvalidWebhookPayloadException("Payload is not valid JSON for this event");
         }
         return require(payload, "body");
@@ -228,7 +228,7 @@ public class WebhookIntakeService {
         pr.setHeadRef(pull.head().ref());
         pr.setBaseSha(pull.base() == null ? null : pull.base().sha());
         pr.setBaseRef(pull.base() == null ? null : pull.base().ref());
-        pr.setDraft(pull.draft());
+        pr.setDraft(pull.isDraft());
         pr.setState(state);
         pr.setGithubUpdatedAt(pull.updatedAt());
         pullRequests.saveAndFlush(pr);
@@ -267,7 +267,7 @@ public class WebhookIntakeService {
     private static PullRequestState state(Pull pull) {
         return switch (require(pull.state(), "pull_request.state")) {
             case "open" -> PullRequestState.OPEN;
-            case "closed" -> pull.merged() ? PullRequestState.MERGED : PullRequestState.CLOSED;
+            case "closed" -> pull.isMerged() ? PullRequestState.MERGED : PullRequestState.CLOSED;
             default -> throw new InvalidWebhookPayloadException("Unknown pull_request.state");
         };
     }

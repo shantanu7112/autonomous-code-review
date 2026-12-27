@@ -136,7 +136,7 @@ public class GithubClient {
             if (status == 404 || status == 410) {
                 throw new GithubNotFoundException("GitHub returned " + status + ": not found, or access was removed");
             }
-            if (status == 429 || (status == 403 && (headers.containsKey(HttpHeaders.RETRY_AFTER)
+            if (status == 429 || (status == 403 && (headers.containsHeader(HttpHeaders.RETRY_AFTER)
                     || "0".equals(headers.getFirst("X-RateLimit-Remaining"))))) {
                 throw new RetryLaterException("GitHub rate limit reached", rateLimitDelay(headers));
             }

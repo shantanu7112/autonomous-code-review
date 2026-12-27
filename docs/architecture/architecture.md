@@ -18,7 +18,7 @@ flowchart TD
     end
 
     subgraph Core["Core Application Tier"]
-        BE["Backend Core API (Spring Boot 3.3 / Java 21)<br/>Port 8080"]
+        BE["Backend Core API (Spring Boot 4.1 / Java 21)<br/>Port 8080"]
         AG["AI Agent Service (FastAPI / LangGraph / Python 3.12)<br/>Port 8001"]
     end
 
@@ -49,7 +49,7 @@ flowchart TD
 ## 2. Component Boundaries & Responsibilities
 
 ### 2.1 Backend Core API (`backend/`)
-- **Technology Stack:** Spring Boot 3.3.2, Java 21, Maven.
+- **Technology Stack:** Spring Boot 4.1, Java 21, Maven.
 - **Responsibilities:**
   - Ingests and verifies GitHub webhook payloads (`X-Hub-Signature-256`) before deserializing request bodies.
   - Enforces request body buffer limits (25 MB, GitHub's own maximum; HTTP 413 on overflow).

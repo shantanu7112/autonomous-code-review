@@ -100,7 +100,10 @@ A completed review job means the pull request's changed files were fetched. Noth
 - **Database:** migrations `V3__github_integration.sql` and `V4__keep_installations_when_owner_is_deleted.sql`.
 
 ### Test Results
-48 backend unit, 70 backend integration and 18 frontend tests pass. Sign-in, the sync and a review job were also checked against GitHub itself.
+49 backend unit, 70 backend integration and 18 frontend tests pass. Sign-in, the sync and a review job were also checked against GitHub itself.
+
+### Security Upgrade
+Spring Boot 3.3.2 was out of support, so it was upgraded to 4.1.4, along with React Router 7 and a newer axios. A Trivy scan on 2026-12-28 found no known issues in the backend and frontend libraries the app ships (previously 16 critical and 46 high).
 
 ### Known Limits
 - Real webhook deliveries are untested, because they need a public address. The sync covers for them.

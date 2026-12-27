@@ -27,9 +27,9 @@ class AnonymousSessionTest {
                     "GITHUB_APP_CLIENT_ID=id",
                     "GITHUB_APP_CLIENT_SECRET=secret",
                     "spring.autoconfigure.exclude="
-                        + "org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration,"
-                        + "org.springframework.boot.autoconfigure.flyway.FlywayAutoConfiguration",
+                        + "org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration,"
+                        + "org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfiguration,"
+                        + "org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration",
                     "management.endpoint.health.validate-group-membership=false")
                 .run()) {
             String url = "http://localhost:" + app.getEnvironment().getProperty("local.server.port") + "/api/v1";
