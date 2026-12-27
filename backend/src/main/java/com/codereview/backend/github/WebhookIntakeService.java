@@ -3,6 +3,7 @@ package com.codereview.backend.github;
 import com.codereview.backend.github.GithubWebhookPayload.Account;
 import com.codereview.backend.github.GithubWebhookPayload.Pull;
 import com.codereview.backend.github.GithubWebhookPayload.Repo;
+import com.codereview.backend.review.ReviewQueuedEvent;
 import com.codereview.backend.review.ReviewSession;
 import com.codereview.backend.review.ReviewSessionRepository;
 import com.codereview.backend.review.ReviewStatus;
@@ -13,6 +14,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +42,7 @@ public class WebhookIntakeService {
     private final GithubRepositoryRepository repositories;
     private final PullRequestRepository pullRequests;
     private final ReviewSessionRepository sessions;
+    private final ApplicationEventPublisher events;
 
     public WebhookIntakeService(
             ObjectMapper objectMapper,
@@ -47,13 +50,15 @@ public class WebhookIntakeService {
             GithubInstallationRepository installations,
             GithubRepositoryRepository repositories,
             PullRequestRepository pullRequests,
-            ReviewSessionRepository sessions) {
+            ReviewSessionRepository sessions,
+            ApplicationEventPublisher events) {
         this.objectMapper = objectMapper;
         this.deliveries = deliveries;
         this.installations = installations;
         this.repositories = repositories;
         this.pullRequests = pullRequests;
         this.sessions = sessions;
+        this.events = events;
     }
 
     @Transactional
@@ -207,8 +212,11 @@ public class WebhookIntakeService {
             sessions.save(new ReviewSession(pr, pr.getHeadSha(), deliveryId));
         } else if (existing.get().getStatus() == ReviewStatus.SUPERSEDED) {
             // The branch was reset to this commit, or the pull request was closed and reopened.
-            existing.get().requeue();
+            sessions.requeue(existing.get().getId());
+        } else {
+            return;
         }
+        events.publishEvent(new ReviewQueuedEvent());
     }
 
     /** Finds or creates the installation and holds its row lock until the transaction ends. */

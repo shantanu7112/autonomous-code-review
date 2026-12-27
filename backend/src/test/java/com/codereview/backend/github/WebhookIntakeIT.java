@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /** Exercises webhook intake with real commits, since duplicate and concurrent handling depend on them. */
@@ -26,6 +27,7 @@ class WebhookIntakeIT extends ContainerIntegrationTest {
 
     @Autowired WebhookIntakeService intake;
     @Autowired JdbcTemplate jdbc;
+    @Autowired StringRedisTemplate redisTemplate;
 
     private int installation;
     private int repo;
@@ -114,6 +116,17 @@ class WebhookIntakeIT extends ContainerIntegrationTest {
         assertEquals("octo", row.get("account_login"));
         assertEquals("ACCEPTED", jdbc.queryForObject("SELECT outcome FROM webhook_deliveries WHERE delivery_id = ?",
             String.class, "it-" + installation + "-1"));
+    }
+
+    @Test
+    void workersAreWokenOnlyWhenAJobIsQueued() {
+        redisTemplate.delete("review-jobs:wake");
+        sendPull("edited", "aaa", "open", 1);
+        assertEquals(0L, redisTemplate.opsForList().size("review-jobs:wake"));
+        sendPull("synchronize", "bbb", "open", 2);
+        assertEquals(1L, redisTemplate.opsForList().size("review-jobs:wake"));
+        sendPull("ready_for_review", "bbb", "open", 3); // already queued
+        assertEquals(1L, redisTemplate.opsForList().size("review-jobs:wake"));
     }
 
     @Test

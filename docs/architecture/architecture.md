@@ -54,6 +54,7 @@ flowchart TD
   - Ingests and verifies GitHub webhook payloads (`X-Hub-Signature-256`) before deserializing request bodies.
   - Enforces request body buffer limits (25 MB, GitHub's own maximum; HTTP 413 on overflow).
   - Records each webhook, the pull request state and a queued review job in one transaction. Duplicate and out-of-order events are ignored, and a new commit supersedes unfinished reviews of older ones.
+  - Runs review jobs in a background worker (`ReviewWorker`). PostgreSQL holds the queue; Redis only wakes workers early, and they also poll, so losing Redis delays jobs but never loses them. Each running job holds a lease renewed by a heartbeat. If the worker crashes, the lease expires and the job is run again. Failed jobs are retried with increasing delays, then marked `FAILED`. The worker stays off until a `ReviewProcessor` exists.
   - Exposes `/api/v1/system/status` aggregating health across backend, database, Redis, and AI agent with a bounded 2-second timeout.
   - Exposes Spring Boot Actuator probes: `/actuator/health/liveness` and `/actuator/health/readiness` (grouping DB and Redis).
   - Injects and propagates `X-Request-Id` correlation IDs across all requests, logging MDC contexts, and error responses.

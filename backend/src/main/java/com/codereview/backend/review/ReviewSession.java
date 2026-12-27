@@ -43,9 +43,10 @@ public class ReviewSession {
     @Column(name = "attempts", nullable = false)
     private int attempts;
 
-    /** A queued job is not eligible to run before this time. */
-    @Column(name = "next_attempt_at", nullable = false)
-    private Instant nextAttemptAt = Instant.now();
+    /** A queued job is not eligible to run before this time. Set only in SQL, to use the database clock. */
+    @Generated
+    @Column(name = "next_attempt_at", insertable = false, updatable = false)
+    private Instant nextAttemptAt;
 
     @Column(name = "locked_by")
     private String lockedBy;
@@ -79,18 +80,6 @@ public class ReviewSession {
         this.pullRequest = pullRequest;
         this.commitSha = commitSha;
         this.deliveryId = deliveryId;
-    }
-
-    /** Starts over, as if this commit had just been submitted for review. */
-    public void requeue() {
-        status = ReviewStatus.QUEUED;
-        attempts = 0;
-        nextAttemptAt = Instant.now();
-        lockedBy = null;
-        leaseExpiresAt = null;
-        lastError = null;
-        startedAt = null;
-        finishedAt = null;
     }
 
     public UUID getId() {
@@ -127,10 +116,6 @@ public class ReviewSession {
 
     public Instant getNextAttemptAt() {
         return nextAttemptAt;
-    }
-
-    public void setNextAttemptAt(Instant nextAttemptAt) {
-        this.nextAttemptAt = nextAttemptAt;
     }
 
     public String getLockedBy() {
