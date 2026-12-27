@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.codereview.backend.CodeReviewBackendApplication;
+import com.codereview.backend.testutil.MockRepositories;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.data.redis.RedisProperties;
@@ -22,6 +23,7 @@ class RedisConfigProfileTest {
     void localAndTestProfilesStartWithoutRedisUrlAndKeepRedisEnabled() {
         for (String profile : new String[] {"local", "test"}) {
             try (ConfigurableApplicationContext ctx = new SpringApplicationBuilder(CodeReviewBackendApplication.class)
+                .initializers(new MockRepositories())
                     .web(WebApplicationType.SERVLET)
                     .profiles(profile)
                     .properties(
@@ -42,6 +44,7 @@ class RedisConfigProfileTest {
     @Test
     void blankRedisUrlLeavesRedisUrlUnset() {
         try (ConfigurableApplicationContext ctx = new SpringApplicationBuilder(CodeReviewBackendApplication.class)
+                .initializers(new MockRepositories())
                 .web(WebApplicationType.SERVLET)
                 .profiles("local")
                 .properties(
@@ -59,6 +62,7 @@ class RedisConfigProfileTest {
     @Test
     void prodProfileStartsWithoutRedisUrlAndBindsWhenProvided() {
         try (ConfigurableApplicationContext ctx = new SpringApplicationBuilder(CodeReviewBackendApplication.class)
+                .initializers(new MockRepositories())
                 .web(WebApplicationType.SERVLET)
                 .profiles("prod")
                 .properties(
@@ -76,6 +80,7 @@ class RedisConfigProfileTest {
         }
 
         try (ConfigurableApplicationContext ctx = new SpringApplicationBuilder(CodeReviewBackendApplication.class)
+                .initializers(new MockRepositories())
                 .web(WebApplicationType.SERVLET)
                 .profiles("prod")
                 .properties(

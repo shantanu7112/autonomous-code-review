@@ -1,6 +1,6 @@
 # Database Entity-Relationship (ER) Model & Schema Specification
 
-This document details the relational data model for the **Autonomous AI Code Review & Repair System**, derived from Flyway migrations `V1__init_schema.sql` (16 tables) and `V2__updated_at_trigger.sql`.
+This document details the relational data model for the **Autonomous AI Code Review & Repair System**, derived from Flyway migrations `V1__init_schema.sql` (16 tables), `V2__updated_at_trigger.sql` , `V3__github_integration.sql` (2 more tables) and `V4__keep_installations_when_owner_is_deleted.sql`.
 
 ---
 
@@ -10,10 +10,11 @@ This document details the relational data model for the **Autonomous AI Code Rev
 erDiagram
     ROLES ||--o{ USER_ROLES : assigns
     USERS ||--o{ USER_ROLES : has
-    USERS ||--o{ GITHUB_INSTALLATIONS : owns
+    USERS |o--o{ GITHUB_INSTALLATIONS : owns
     USERS ||--o{ AUDIT_LOGS : performs
     GITHUB_INSTALLATIONS ||--o{ REPOSITORIES : provides
     REPOSITORIES ||--o{ PULL_REQUESTS : contains
+    PULL_REQUESTS ||--o{ PULL_REQUEST_FILES : changes
     PULL_REQUESTS ||--o{ REVIEW_SESSIONS : triggers
     REVIEW_SESSIONS ||--o{ REVIEW_FINDINGS : discovers
     REVIEW_SESSIONS ||--o{ AGENT_EXECUTIONS : records
@@ -32,9 +33,11 @@ erDiagram
 
     USERS {
         uuid id PK "DEFAULT gen_random_uuid()"
-        varchar email UK
-        varchar password_hash
+        varchar email UK "nullable"
+        varchar password_hash "nullable"
         varchar display_name
+        bigint github_user_id UK "nullable"
+        varchar github_login
         timestamptz created_at "DEFAULT now()"
         timestamptz updated_at "DEFAULT now()"
     }
@@ -47,9 +50,11 @@ erDiagram
     GITHUB_INSTALLATIONS {
         uuid id PK "DEFAULT gen_random_uuid()"
         bigint installation_id UK
-        uuid owner_user_id FK "REFERENCES users(id) ON DELETE CASCADE"
+        uuid owner_user_id FK "nullable, REFERENCES users(id) ON DELETE SET NULL"
         varchar account_login
+        varchar account_type
         boolean active
+        timestamptz suspended_at
         timestamptz created_at "DEFAULT now()"
         timestamptz updated_at "DEFAULT now()"
     }
@@ -60,6 +65,8 @@ erDiagram
         bigint github_repo_id UK
         varchar full_name
         varchar default_branch
+        boolean private
+        boolean active
         boolean auto_review
         jsonb settings
         timestamptz created_at "DEFAULT now()"
@@ -71,11 +78,39 @@ erDiagram
         uuid repository_id FK "REFERENCES repositories(id) ON DELETE CASCADE"
         integer number
         text title
+        text description
         varchar author_login
         varchar head_sha
+        varchar head_ref
+        varchar base_sha
+        varchar base_ref
+        boolean draft
         varchar state
+        timestamptz github_updated_at
         timestamptz created_at "DEFAULT now()"
         timestamptz updated_at "DEFAULT now()"
+    }
+
+    PULL_REQUEST_FILES {
+        uuid id PK "DEFAULT gen_random_uuid()"
+        uuid pull_request_id FK "REFERENCES pull_requests(id) ON DELETE CASCADE"
+        varchar commit_sha
+        text file_path
+        text previous_path
+        varchar status
+        integer additions
+        integer deletions
+        text patch "nullable"
+        timestamptz created_at "DEFAULT now()"
+    }
+
+    WEBHOOK_DELIVERIES {
+        uuid id PK "DEFAULT gen_random_uuid()"
+        varchar delivery_id UK
+        varchar event_type
+        varchar action
+        varchar outcome "ACCEPTED, IGNORED"
+        timestamptz received_at "DEFAULT now()"
     }
 
     REVIEW_SESSIONS {
@@ -83,7 +118,12 @@ erDiagram
         uuid pull_request_id FK "REFERENCES pull_requests(id) ON DELETE CASCADE"
         varchar commit_sha
         varchar delivery_id "PARTIAL UNIQUE (delivery_id IS NOT NULL)"
-        varchar status
+        varchar status "QUEUED, RUNNING, COMPLETED, FAILED, SUPERSEDED"
+        integer attempts
+        timestamptz next_attempt_at
+        varchar locked_by
+        timestamptz lease_expires_at
+        text last_error
         timestamptz started_at
         timestamptz finished_at
         timestamptz created_at "DEFAULT now()"
@@ -191,7 +231,7 @@ erDiagram
 ## 2. Relational Explanations
 
 1. **`roles` and `users` (via `user_roles`)**: Implements Role-Based Access Control (RBAC). The `roles` table is seeded with immutable system roles (`ADMIN`, `DEVELOPER`, `VIEWER`), and `user_roles` acts as a composite primary key join table (`user_id`, `role_id`). Deleting a user cascades and removes their role assignments.
-2. **`users` to `github_installations`**: Represents GitHub App installations registered by platform users. A user can connect multiple GitHub organizations or personal accounts, and deleting a user account cascades to remove their installations and downstream repositories.
+2. **`users` to `github_installations`**: Represents GitHub App installations. The owner is `NULL` until a signed-in user claims the installation, because installation webhooks do not identify a platform user. A user can connect multiple GitHub organizations or personal accounts, and deleting a user account leaves the installation and its history in place without an owner.
 3. **`github_installations` to `repositories`**: Captures repositories synchronized from a GitHub installation. Every repository is tied to an active installation, and repositories carry repository-specific analysis configurations stored in a flexible `JSONB` `settings` column.
 4. **`repositories` to `pull_requests`**: Stores pull requests submitted to a repository. Each pull request tracks the PR number, author, current head commit SHA, and lifecycle state (`OPEN`, `CLOSED`, `MERGED`).
 5. **`pull_requests` to `review_sessions`**: Tracks autonomous review execution runs triggered for a pull request. A review session records the exact `commit_sha` analyzed, start and finish timestamps, and overall execution status.
@@ -204,6 +244,8 @@ erDiagram
 12. **`review_sessions` to `evaluation_metrics`**: Records quantitative benchmarking and evaluation data (e.g., recall, precision, latency) for a session against specified model configurations.
 13. **`review_sessions` and `review_findings` to `github_comments`**: Tracks comments submitted back to GitHub PRs. Each comment maintains a foreign key to the review session and optionally to the specific finding, as well as a deduplication fingerprint.
 14. **`users` to `audit_logs`**: Provides an append-only audit trail recording actions taken by users or system actors. Deleting a user sets `actor_id` to `NULL` to ensure audit records remain intact for compliance.
+15. **`pull_requests` to `pull_request_files`**: Stores the files changed by a pull request as of a specific commit, so files from an older commit are never mistaken for the latest ones. `patch` is `NULL` when GitHub omits the diff.
+16. **`webhook_deliveries`**: Records every supported webhook event, including those that never create a review session. Payloads are not stored.
 
 ---
 
@@ -221,6 +263,9 @@ The database schema guarantees consistency, idempotency, and data hygiene throug
   CREATE UNIQUE INDEX uq_review_sessions_delivery ON review_sessions(delivery_id) WHERE delivery_id IS NOT NULL;
   ```
   Ensures GitHub webhook retries bearing the same `X-GitHub-Delivery` GUID are never processed twice, while allowing sessions created manually or through CLI tools to have `delivery_id = NULL`.
+- **Webhook Deduplication for All Events (`webhook_deliveries`)**: `delivery_id` is unique across every supported event type, not only those that start a review.
+- **Recoverable Jobs (`review_sessions`)**: A `RUNNING` session must have `locked_by` and `lease_expires_at`, so a crashed worker's job can be detected and requeued. A job awaiting retry is `QUEUED` with a future `next_attempt_at`.
+- **Sign-in Method (`users`)**: Every user must have either a `github_user_id` or both an email and a password hash.
 - **Comment Deduplication (`github_comments`)**:
   ```sql
   UNIQUE (review_session_id, fingerprint)

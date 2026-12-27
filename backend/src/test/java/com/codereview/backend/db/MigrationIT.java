@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.codereview.backend.system.SystemController;
 import com.codereview.backend.system.SystemStatusResponse;
-import com.codereview.backend.testutil.DockerAvailableCondition;
+import com.codereview.backend.testutil.ContainerIntegrationTest;
 import java.sql.Timestamp;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
@@ -19,62 +19,15 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.actuate.health.HealthComponent;
 import org.springframework.boot.actuate.health.HealthEndpoint;
 import org.springframework.boot.actuate.health.Status;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.DockerClientFactory;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
 
-@SpringBootTest
-@ExtendWith(DockerAvailableCondition.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class MigrationIT {
-
-    static PostgreSQLContainer<?> postgres;
-    static GenericContainer<?> redis;
-
-    static {
-        if (isDockerAvailable()) {
-            postgres = new PostgreSQLContainer<>("postgres:16-alpine")
-                .withDatabaseName("codereview")
-                .withUsername("codereview")
-                .withPassword("codereview");
-            postgres.start();
-
-            redis = new GenericContainer<>("redis:7-alpine")
-                .withExposedPorts(6379);
-            redis.start();
-        }
-    }
-
-    private static boolean isDockerAvailable() {
-        try {
-            return DockerClientFactory.instance().isDockerAvailable();
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    @DynamicPropertySource
-    static void configureProperties(DynamicPropertyRegistry registry) {
-        if (postgres != null && postgres.isRunning()) {
-            registry.add("spring.datasource.url", postgres::getJdbcUrl);
-            registry.add("spring.datasource.username", postgres::getUsername);
-            registry.add("spring.datasource.password", postgres::getPassword);
-        }
-        if (redis != null && redis.isRunning()) {
-            registry.add("spring.data.redis.host", redis::getHost);
-            registry.add("spring.data.redis.port", () -> redis.getMappedPort(6379));
-        }
-    }
+class MigrationIT extends ContainerIntegrationTest {
 
     @Autowired JdbcTemplate jdbc;
     @Autowired Flyway flyway;
@@ -224,8 +177,13 @@ class MigrationIT {
         UUID findingRef = jdbc.queryForObject("SELECT finding_id FROM github_comments WHERE id = ?", UUID.class, cId);
         assertNull(findingRef);
 
-        // 2. Delete user: cascades down and cleans up installations, repos, prs, sessions
+        // 2. Delete user: the installation and its history stay, without an owner
         jdbc.update("DELETE FROM users WHERE id = ?", uId);
+        assertNull(jdbc.queryForObject("SELECT owner_user_id FROM github_installations WHERE id = ?", UUID.class, iId));
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM review_sessions WHERE id = ?", Integer.class, sId));
+
+        // 3. Delete installation: cascades down and cleans up repos, prs, sessions
+        jdbc.update("DELETE FROM github_installations WHERE id = ?", iId);
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM github_installations WHERE id = ?", Integer.class, iId));
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM repositories WHERE id = ?", Integer.class, rId));
         assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM pull_requests WHERE id = ?", Integer.class, pId));
