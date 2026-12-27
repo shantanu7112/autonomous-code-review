@@ -1,4 +1,4 @@
-# System Architecture (Phase 1 Foundation)
+# System Architecture
 
 This document describes the high-level architecture, service boundaries, communication patterns, and security perimeter for the **Autonomous AI Code Review & Repair System**.
 
@@ -40,8 +40,8 @@ flowchart TD
     BE -->|"REST Probe /api/v1/system/status"| AG
 
     AG -->|"Async Redis Client"| RD
-    AG -.->|"Future LLM Provider Calls<br/>(Abstracted in Phase 1)"| ExtLLM[LLM API]
-    AG -.->|"Test Execution (Phase 2)"| SB
+    AG -.->|"LLM Provider Calls<br/>(Phase 3)"| ExtLLM[LLM API]
+    AG -.->|"Test Execution (Phase 4)"| SB
 ```
 
 ---
@@ -63,7 +63,7 @@ flowchart TD
   - Exposes Spring Boot Actuator probes: `/actuator/health/liveness` and `/actuator/health/readiness` (grouping DB and Redis).
   - Injects and propagates `X-Request-Id` correlation IDs across all requests, logging MDC contexts, and error responses.
   - Returns RFC 7807 `ProblemDetail` structures for all client and server exceptions, suppressing stack traces.
-  - Applies Flyway database migrations (`V1__init_schema.sql`, `V2__updated_at_trigger.sql`).
+  - Applies Flyway database migrations from `db/migration` at startup.
 
 ### 2.2 AI Agent Service (`ai-agent/`)
 - **Technology Stack:** FastAPI, Python 3.12, LangGraph, Pydantic v2.
