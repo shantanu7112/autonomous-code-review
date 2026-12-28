@@ -31,7 +31,7 @@ Signing in and seeing pull requests needs a GitHub App. See `docs/Environment-Se
 | :--- | :--- | :--- |
 | 1 | Foundation: services, database, health dashboard, CI | Done |
 | 2 | GitHub App, webhooks, durable review jobs, sign-in, dashboard | Done |
-| 3 | AI review: findings with severity and explanation. Never changes the repository | Next |
+| 3 | AI review: reports bugs it can prove with a failing test. Never changes the repository | Next |
 | 4 | Autonomous repair: fixes tested in the sandbox and approved by a person. Never merges automatically | Planned |
 
 Production readiness (Azure, Terraform, observability) follows Phase 4. Details are in `docs/PROGRESS.md`.
