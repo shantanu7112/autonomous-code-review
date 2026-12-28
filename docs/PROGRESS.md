@@ -105,12 +105,14 @@ A completed review job means the pull request's changed files were fetched. Noth
 ### Security Upgrade
 Spring Boot 3.3.2 was out of support, so it was upgraded to 4.1.4, along with React Router 7 and a newer axios. A Trivy scan on 2026-12-28 found no known issues in the backend and frontend libraries the app ships (previously 16 critical and 46 high).
 
+The containers moved to supported versions of nginx and Node.js, and install pending system updates when they are built. The web server image went from 3 critical and 77 high issues to none. All ports are now limited to the computer running the stack, and CI scans the container images as well as the libraries.
+
 ### Known Limits
 - Real webhook deliveries are untested, because they need a public address. The sync covers for them.
 - Sessions are kept in memory, so restarting the backend signs everyone out.
 - The Analytics and Settings pages are placeholders.
 - The Playwright tests do not run in CI.
-- The Trivy scan does not cover the Python services, because their requirements have no exact versions.
+- The Python, PostgreSQL and Redis images still have high-severity issues in their Linux packages. Debian has not released fixes, and the PostgreSQL and Redis images have not been rebuilt with Alpine's.
 
 ---
 
