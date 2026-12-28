@@ -118,19 +118,42 @@ The containers moved to supported versions of nginx and Node.js, and install pen
 
 ## Phase 3: AI Review (NEXT)
 
-Reports findings but never changes the repository.
-- Real LLM provider integrations (OpenAI, Anthropic, Azure OpenAI).
-- Static analysis engine integrations (Semgrep, PMD, SonarQube).
-- Findings saved with severity and explanation, and shown in the dashboard.
-- Pull request comments and checks on GitHub.
-- Evaluation framework benchmarking precision and recall.
+Finds bugs in the Java code of a pull request and reports only those it can prove with a failing test. It never changes the repository.
+
+### How a Bug Is Proven
+1. The AI lists possible bugs in the changed files and writes a small test for each.
+2. The sandbox runs each test on the code before and after the change. Our code judges the result, not the AI.
+3. A test that passes before and fails after proves the bug.
+
+New code has no earlier version to compare with, so there the AI must also quote the line in the pull request or docs that says what the code should do. Anything unproven appears only in the dashboard, marked as unproven.
+
+In a trial on 2026-12-28, a bug planted in a copy of `WebhookSignatureVerifier` was proven this way, in 14 to 20 seconds per run.
+
+### Steps
+1. **Sandbox:** run a single Java test with no network and no secrets.
+2. **Reviewer:** connect the AI, keep the proven bugs, and save findings with severity, explanation and the cost of each review.
+3. **Dashboard:** show each finding with its test.
+4. **Accuracy test:** 40 changes with a known bug and 40 without, to measure how many bugs are found and how many reports are wrong. AI models are compared here.
+5. **GitHub comments:** one comment per pull request, with proven bugs only. Off by default, and needs permission to write to pull requests. Check results can follow later.
+
+### Safety Rules
+- Only pull requests from people with write access are reviewed, because anyone can open one on a public repository.
+- The part that runs code never holds the AI or GitHub keys.
+- Dependencies come from the main branch's files, never from the pull request's.
+- Spending is limited per review and per month.
+- Private repositories are off by default.
+
+### Scope
+- Java first, because most of the code is Java. Python and TypeScript can follow.
+- One AI provider at first, behind the existing `LLMProvider` interface. It is not chosen yet; Claude Opus 5.6 is the suggested start. A review is estimated to cost $0.03 to $1.30, depending on the model.
+- Semgrep, PMD and SonarQube are left out for now, because their warnings come without proof.
 
 ---
 
 ## Phase 4: Autonomous Repair (PLANNED)
 
 Every patch needs a person's approval, and nothing is merged automatically.
-- Sandbox worker that builds and tests untrusted pull request code.
+- Fixes for proven bugs, built and tested in the Phase 3 sandbox.
 - Multi-iteration patch and repair loop.
 
 ---

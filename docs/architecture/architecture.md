@@ -41,7 +41,7 @@ flowchart TD
 
     AG -->|"Async Redis Client"| RD
     AG -.->|"LLM Provider Calls<br/>(Phase 3)"| ExtLLM[LLM API]
-    AG -.->|"Test Execution (Phase 4)"| SB
+    AG -.->|"Test Execution (Phase 3)"| SB
 ```
 
 ---
